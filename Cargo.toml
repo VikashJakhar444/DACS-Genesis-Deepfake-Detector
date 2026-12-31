@@ -1,0 +1,33 @@
+[package]
+name = "dacs-genesis"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# ZERO EXTERNAL DEPENDENCIES.
+# Built for 2080+ Survival.
+
+# =================================================================
+#  GLOBAL COMPILER HARDENING (LAW 1 & LAW 12)
+# =================================================================
+
+[profile.release]
+# Maximize performance to handle heavy lattice/matrix DSP math
+opt-level = 3
+# Deterministic compilation and maximum LTO (Link Time Optimization)
+lto = "fat"
+codegen-units = 1
+# Panic is strictly forbidden; if physics boundaries break, abort immediately.
+panic = "abort"
+# Remove all metadata for anti-reverse-engineering and minimum payload size
+strip = "symbols"
+
+[profile.dev]
+# Keep bounds checking strict even in debug mode
+overflow-checks = true
+panic = "abort"
+
+[workspace]
+members = [
+    "dacs-wasm"
+]

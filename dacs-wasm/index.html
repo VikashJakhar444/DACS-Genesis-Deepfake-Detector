@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DACS GENESIS: WA</title>
+    <style>
+        body {
+            background-color: #0d0d0d;
+            color: #00ffcc;
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            border-bottom: 2px solid #00ffcc;
+            padding-bottom: 0.5rem;
+            margin-bottom: 2rem;
+            text-shadow: 0 0 10px #00ffcc;
+        }
+
+        #drop-zone {
+            width: 100%;
+            max-width: 600px;
+            height: 200px;
+            border: 2px dashed #00ffcc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+            margin-bottom: 2rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(0, 255, 204, 0.2);
+        }
+
+        #drop-zone.dragover {
+            background-color: rgba(0, 255, 204, 0.1);
+            border-style: solid;
+        }
+
+        #drop-zone input {
+            display: none;
+        }
+
+        #loader {
+            display: none;
+            color: #ffaa00;
+            margin-bottom: 1rem;
+        }
+
+        #results {
+            width: 100%;
+            max-width: 800px;
+            background-color: #111;
+            padding: 1rem;
+            border: 1px solid #333;
+            white-space: pre-wrap;
+            display: none;
+            overflow-x: auto;
+        }
+
+        .verdict-authentic {
+            color: #00ff00;
+            font-weight: bold;
+        }
+
+        .verdict-synthetic {
+            color: #ff0000;
+            font-weight: bold;
+        }
+
+        .score-row {
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Deepfake Detection System<br><span style="font-size: 0.5em; color: gray;">DACS GENESIS v1.1.0 // IMMORTAL CODEX
+            // WASM PORT</span></h1>
+
+    <div style="max-width: 600px; text-align: center; margin-bottom: 2rem; color: #aaa; line-height: 1.6;">
+        A high-integrity forensic engine for detecting synthetic media. Analyzes physical laws, biological markers, and
+        mathematical entropy 100% locally in your browser.<strong>The system is not fully trained yet so it may not be
+            accurate</strong>
+        <strong>[ No data ever leaves your device.]</strong>
+    </div>
+
+    <div id="drop-zone">
+        <span>[ DRAG AND DROP ANY FILE HERE ]<br><br>Analyzed 100% locally in your browser.</span>
+        <input type="file" id="fileIn">
+    </div>
+
+    <div id="loader">[*] Parsing byte stream and evaluating laws of physics...</div>
+    <div id="results"></div>
+
+    <script type="module">
+        import init, { DacsEngine } from './pkg/dacs_wasm.js';
+
+        let engine;
+
+        async function run() {
+            await init();
+            engine = new DacsEngine();
+            console.log("DACS Engine initialized.");
+        }
+        run();
+
+        const dropZone = document.getElementById('drop-zone');
+        const fileIn = document.getElementById('fileIn');
+        const loader = document.getElementById('loader');
+        const results = document.getElementById('results');
+
+        dropZone.addEventListener('click', () => fileIn.click());
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                processFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileIn.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                processFile(e.target.files[0]);
+            }
+        });
+
+        async function processFile(file) {
+            results.style.display = 'none';
+            if (!engine) {
+                alert("Engine is still initializing. Please wait.");
+                return;
+            }
+
+            loader.style.display = 'block';
+
+            // Read file as ArrayBuffer
+            const buffer = await file.arrayBuffer();
+            const uint8Array = new Uint8Array(buffer);
+
+            setTimeout(() => {
+                try {
+                    const jsonStr = engine.scan_media(uint8Array);
+                    const verdict = JSON.parse(jsonStr);
+                    renderResults(file.name, uint8Array.length, verdict);
+                } catch (err) {
+                    console.error(err);
+                    results.innerHTML = `<span style="color:red">[!] FATAL EXCEPTION: ${err}</span>`;
+                    results.style.display = 'block';
+                } finally {
+                    loader.style.display = 'none';
+                }
+            }, 50); // Small timeout to allow UI to update the loader
+        }
+
+        function renderResults(filename, size, data) {
+            let html = `=================================================================\n`;
+            html += `║  TARGET: ${filename}\n`;
+            html += `║  MASS:   ${size} bytes\n`;
+            html += `=================================================================\n\n`;
+
+            const verdictClass = data.verdict === 'AUTHENTIC' ? 'verdict-authentic' : 'verdict-synthetic';
+            html += `  VERDICT:    <span class="${verdictClass}">${data.verdict}</span>\n`;
+            html += `  SCORE:      ${data.composite_score.toFixed(4)}\n`;
+            html += `  CONFIDENCE: ${data.confidence}\n`;
+
+            if (data.emulation_suspected) {
+                html += `  <span style="color:orange">⚠ WARNING: EMULATION_SUSPECTED — Verdict may be legally inadmissible.</span>\n`;
+            }
+            if (data.bias_risk_detected) {
+                html += `  <span style="color:red">⚠ WARNING: BIAS RISK DETECTED.</span>\n`;
+            }
+
+            html += `-----------------------------------------------------------------\n`;
+            html += `  PHASE ANALYSIS:\n`;
+
+            data.phase_scores.forEach(s => {
+                const expl = s.explanation.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                html += `  [Score: <span style="color:#aaa">${s.score.toFixed(4)}</span>] <span style="color:#55f">${s.module_name}</span>\n`;
+                html += `    → ${expl}\n`;
+            });
+
+            html += `-----------------------------------------------------------------\n`;
+            html += `  FORENSIC MANIFEST (first 500 chars):\n`;
+            html += data.forensic_manifest.substring(0, 500) + '...\n';
+
+            results.innerHTML = html;
+            results.style.display = 'block';
+        }
+    </script>
+</body>
+
+</html>
